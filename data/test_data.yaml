@@ -1,0 +1,150 @@
+# -*- coding: utf-8 -*-
+# 豆瓣电影 E2E 测试 - 测试数据（关键字驱动）
+# 数据与代码彻底分离，修改测试数据无需改代码
+# 格式: 每条记录 = 一个独立测试场景
+
+# ========== 首页测试数据 ==========
+home_tests:
+  # 场景 1: 首页基本验证
+  - case_id: "HOME-001"
+    case_name: "首页加载验证"
+    steps:
+      - action: 打开首页
+        expected: 页面标题包含"豆瓣电影"
+
+  # 场景 2: 热映区域检查  
+  - case_id: "HOME-002"
+    case_name: "正在热映区域可见性检查"
+    steps:
+      - action: 打开首页
+      - action: 断言热映区域可见
+
+
+# ========== 搜索测试数据 ==========
+search_tests:
+  # 场景 3: 搜索经典电影
+  - case_id: "SEARCH-001"
+    case_name: "搜索霸王别姬并验证结果"
+    search_keyword: "霸王别姬"
+    steps:
+      - action: 回车搜索
+        param: "{search_keyword}"
+      - action: 断言有搜索结果
+      - action: 获取首个结果标题
+        save_as: first_result_title
+
+  # 场景 4: 搜索不存在的电影
+  - case_id: "SEARCH-002"
+    case_name: "搜索不存在的内容验证容错"
+    search_keyword: "zzz不存在的电影xyz999"
+    expect_no_results: true
+    steps:
+      - action: 回车搜索
+        param: "{search_keyword}"
+
+  # 场景 5: 多个关键词搜索
+  - case_id: "SEARCH-003"
+    case_name: "搜索肖申克的救赎"
+    search_keyword: "肖申克的救赎"
+    expected_movie_contains: "肖申克"
+    steps:
+      - action: 回车搜索
+        param: "{search_keyword}"
+      - action: 断言有搜索结果
+      - action: 点击首个结果
+      - action: 获取电影标题
+        save_as: movie_title
+
+  - case_id: "SEARCH-004"
+    case_name: "搜索千与千寻"
+    search_keyword: "千与千寻"
+    expected_movie_contains: "千与千寻"
+    min_rating: 8.0
+    steps:
+      - action: 回车搜索
+        param: "{search_keyword}"
+      - action: 断言有搜索结果
+      - action: 点击首个结果
+      - action: 获取评分
+        save_as: rating
+      - action: 断言评分不低于
+        param: 9.0
+
+
+# ========== 电影详情测试数据 ==========
+detail_tests:
+  # 场景 6: 霸王别姬详情验证
+  - case_id: "DETAIL-001"
+    case_name: "霸王别姬详情信息完整性"
+    movie_id: "1291546"
+    movie_name: "霸王别姬"
+    director: "陈凯歌"
+    min_rating: 9.5
+    assertions:
+      - type: 标题匹配
+        expected: "霸王别姬"
+      - type: 评分不低于
+        value: 9.5
+      - type: 包含导演
+        value: "陈凯歌"
+
+  # 场景 7: 肖申克救赎详情验证
+  - case_id: "DETAIL-002"
+    case_name: "肖申克的救赎详情信息"
+    movie_id: "1292052"
+    movie_name: "肖申克的救赎"
+    director: "弗兰克·德拉邦特"
+    min_rating: 9.5
+    assertions:
+      - type: 标题匹配
+        expected: "肖申克的救赎"
+      - type: 评分不低于
+        value: 9.0
+
+  # 场景 8: 千与千寻详情验证
+  - case_id: "DETAIL-003"
+    case_name: "千与千寻动画电影详情"
+    movie_id: "1295644"
+    movie_name: "千与千寻"
+    director: "宫崎骏"
+    min_rating: 9.0
+    assertions:
+      - type: 标题匹配
+        expected: "千与千寻"
+      - type: 包含导演
+        value: "宫崎骏"
+
+
+# ========== E2E 完整流程测试数据 ==========
+e2e_flow_tests:
+  # 场景 9: 完整搜索→详情流程（最核心的端到端场景）
+  - case_id: "E2E-001"
+    case_name: "E2E流程-首页搜索霸王别姬进入详情"
+    search_keyword: "霸王别姬"
+    expected_movie: "霸王别姬"
+    min_rating: 9.5
+    flow_steps:
+      - 打开首页
+      - 输入搜索词: "霸王别姬"
+      - 点击搜索按钮
+      - 断言有结果
+      - 点击首个结果
+      - 获取电影标题
+      - 获取评分
+      - 获取导演
+      - 断言标题是: "霸王别姬"
+      - 断言评分不低于: 9.5
+      - 断言包含导演: "陈凯歌"
+
+  - case_id: "E2E-002"
+    case_name: "E2E流程-搜索流浪地球验证科幻片"
+    search_keyword: "流浪地球"
+    expected_movie: "流浪地球"
+    min_rating: 7.0
+    flow_steps:
+      - 打开首页
+      - 回车搜索: "流浪地球"
+      - 有搜索结果
+      - 点击首个结果
+      - 获取电影标题
+      - 获取评分
